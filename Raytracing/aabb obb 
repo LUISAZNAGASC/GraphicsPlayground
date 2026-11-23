@@ -1,0 +1,99 @@
+struct source {
+    vec3 position;
+    vec3 direction;
+    float minimum;
+    float maximum;
+};
+
+struct volume {
+    vec3 position;
+    mat3 orientation;
+    vec3 extension;
+};
+
+struct impact {
+    float incoming;
+    float outgoing;
+    bool detection;
+};
+
+impact intersectAABB(source ray, volume box)
+{
+    impact hit;
+    hit.incoming = ray.minimum;
+    hit.outgoing = ray.maximum;
+    hit.detection = false;
+
+    // Se asume que orientation transforma del espacio local al mundo
+    // y que es ortonormal.
+    mat3 worldToLocal = transpose(box.orientation);
+    vec3 localOrigin = worldToLocal * (ray.position - box.position);
+    vec3 localDirection = worldToLocal * ray.direction;
+
+    float t0;
+    float t1;
+
+    // Eje X
+    if (localDirection.x > 0.0) {
+        t0 = (-box.extension.x - localOrigin.x) / localDirection.x;
+        t1 = ( box.extension.x - localOrigin.x) / localDirection.x;
+    } else if (localDirection.x < 0.0) {
+        t0 = ( box.extension.x - localOrigin.x) / localDirection.x;
+        t1 = (-box.extension.x - localOrigin.x) / localDirection.x;
+    } else {
+        if (localOrigin.x < -box.extension.x ||
+            localOrigin.x >  box.extension.x)
+            return hit;
+
+        t0 = ray.minimum;
+        t1 = ray.maximum;
+    }
+
+    hit.incoming = max(hit.incoming, t0);
+    hit.outgoing = min(hit.outgoing, t1);
+    if (hit.incoming > hit.outgoing)
+        return hit;
+
+    // Eje Y
+    if (localDirection.y > 0.0) {
+        t0 = (-box.extension.y - localOrigin.y) / localDirection.y;
+        t1 = ( box.extension.y - localOrigin.y) / localDirection.y;
+    } else if (localDirection.y < 0.0) {
+        t0 = ( box.extension.y - localOrigin.y) / localDirection.y;
+        t1 = (-box.extension.y - localOrigin.y) / localDirection.y;
+    } else {
+        if (localOrigin.y < -box.extension.y ||
+            localOrigin.y >  box.extension.y)
+            return hit;
+
+        t0 = ray.minimum;
+        t1 = ray.maximum;
+    }
+
+    hit.incoming = max(hit.incoming, t0);
+    hit.outgoing = min(hit.outgoing, t1);
+    if (hit.incoming > hit.outgoing)
+        return hit;
+
+    // Eje Z
+    if (localDirection.z > 0.0) {
+        t0 = (-box.extension.z - localOrigin.z) / localDirection.z;
+        t1 = ( box.extension.z - localOrigin.z) / localDirection.z;
+    } else if (localDirection.z < 0.0) {
+        t0 = ( box.extension.z - localOrigin.z) / localDirection.z;
+        t1 = (-box.extension.z - localOrigin.z) / localDirection.z;
+    } else {
+        if (localOrigin.z < -box.extension.z ||
+            localOrigin.z >  box.extension.z)
+            return hit;
+
+        t0 = ray.minimum;
+        t1 = ray.maximum;
+    }
+
+    hit.incoming = max(hit.incoming, t0);
+    hit.outgoing = min(hit.outgoing, t1);
+    hit.detection = hit.incoming <= hit.outgoing;
+
+    return hit;
+}
