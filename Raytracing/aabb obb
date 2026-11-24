@@ -1,0 +1,163 @@
+struct source { vec3 position; vec3 direction; float minimum; float maximum; };
+
+struct volume { vec3 position; vec3 rotation; vec3 extension; };
+
+struct impact { float incoming; float outgoing; };
+
+mat3 getEulerOrientation(const in vec3 sampleRotation)
+{
+    vec3 sampleDeviation = sin(radians(sampleRotation));
+    vec3 sampleRetention = cos(radians(sampleRotation));
+    
+    mat3 pitchOrientation = mat3(1.0, 0.0, 0.0, 0.0, sampleRetention.x, -sampleDeviation.x, 0.0, sampleDeviation.x, sampleRetention.x);
+    mat3 yawOrientation = mat3(sampleRetention.y, 0.0, sampleDeviation.y, 0.0, 1.0, 0.0, -sampleDeviation.y, 0.0, sampleRetention.y);
+    mat3 rollOrientation = mat3(sampleRetention.z, -sampleDeviation.z, 0.0, sampleDeviation.z, sampleRetention.z, 0.0, 0.0, 0.0, 1.0);
+    
+    return rollOrientation * yawOrientation * pitchOrientation;
+}
+
+impact getVolumeImpact(const in source sampleSource, const in volume sampleVolume)
+{
+    impact sampleImpact = impact(sampleSource.minimum, sampleSource.maximum);
+    
+    mat3 relativeOrientation = transpose(getEulerOrientation(sampleVolume.rotation));
+    vec3 relativePosition = relativeOrientation * (sampleSource.position - sampleVolume.position);
+    vec3 relativeDirection = relativeOrientation * sampleSource.direction;
+    
+    float incomingIntersection = sampleSource.minimum;
+    float outgoingIntersection = sampleSource.maximum;
+    
+    if (relativeDirection.x > 0.0)
+    {
+        incomingIntersection = (-sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
+        outgoingIntersection = (sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
+    }
+    else if (relativeDirection.x < 0.0)
+    {
+        incomingIntersection = (sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
+        outgoingIntersection = (-sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
+    }
+    else
+    {
+        if (relativePosition.x < -sampleVolume.extension.x || relativePosition.x > sampleVolume.extension.x)
+        {
+            return sampleImpact;
+        }
+        
+        incomingIntersection = sampleSource.minimum;
+        outgoingIntersection = sampleSource.maximum;
+    }
+    
+    sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
+    sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
+    
+    if (sampleImpact.incoming > sampleImpact.outgoing)
+    {
+        return sampleImpact;
+    }
+    
+    if (relativeDirection.y > 0.0)
+    {
+        incomingIntersection = (-sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
+        outgoingIntersection = (sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
+    }
+    else if (relativeDirection.y < 0.0)
+    {
+        incomingIntersection = (sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
+        outgoingIntersection = (-sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
+    }
+    else
+    {
+        if (relativePosition.y < -sampleVolume.extension.y || relativePosition.y > sampleVolume.extension.y)
+        {
+            return sampleImpact;
+        }
+        
+        incomingIntersection = sampleSource.minimum;
+        outgoingIntersection = sampleSource.maximum;
+    }
+    
+    sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
+    sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
+    
+    if (sampleImpact.incoming > sampleImpact.outgoing)
+    {
+        return sampleImpact;
+    }
+    
+    if (relativeDirection.z > 0.0)
+    {
+        incomingIntersection = (-sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
+        outgoingIntersection = (sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
+    }
+    else if (relativeDirection.z < 0.0)
+    {
+        incomingIntersection = (sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
+        outgoingIntersection = (-sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
+    }
+    else
+    {
+        if (relativePosition.z < -sampleVolume.extension.z || relativePosition.z > sampleVolume.extension.z)
+        {
+            return sampleImpact;
+        }
+        
+        incomingIntersection = sampleSource.minimum;
+        outgoingIntersection = sampleSource.maximum;
+    }
+    
+    sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
+    sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
+    
+    return sampleImpact;
+}
+
+void configureFragmentContext(out vec4 fragmentColor, in vec2 fragmentCoordinates)
+{
+    fragmentColor = vec4(0.0, 0.0, 0.0, 1.0);
+    
+    const vec3 referencePosition = vec3(0.0);
+   
+    float orbitalLongitude = 45.0 + 45.0 * iTime;
+    float orbitalLatitude = 45.0;
+    float orbitalAltitude = 500.0;
+    vec3 orbitalCoordinates = vec3(radians(orbitalLongitude), radians(orbitalLatitude), orbitalAltitude);
+    vec3 orbitalDisplacement = vec3(0.0);
+    orbitalDisplacement.x = orbitalCoordinates.z * cos(orbitalCoordinates.y) * cos(orbitalCoordinates.x);
+    orbitalDisplacement.y = orbitalCoordinates.z * sin(orbitalCoordinates.y);
+    orbitalDisplacement.z = orbitalCoordinates.z * cos(orbitalCoordinates.y) * sin(orbitalCoordinates.x);
+    vec3 cameraPosition = referencePosition + orbitalDisplacement;
+   
+    const vec3 referenceUpward = vec3(0.0, 1.0, 0.0);
+    vec3 cameraForward = normalize(referencePosition - cameraPosition);
+    vec3 cameraRightward = normalize(cross(referenceUpward, cameraForward));
+    vec3 cameraUpward = normalize(cross(cameraForward, cameraRightward));
+    mat3 cameraOrientation = mat3(cameraRightward, cameraUpward, cameraForward);
+    vec2 projectionPosition = (2.0 * fragmentCoordinates - iResolution.xy) / min(iResolution.x, iResolution.y);
+    float projectionAngle = 60.0;
+    float projectionScale = 1.0 / tan(0.5 * radians(projectionAngle));
+    vec3 cameraDirection = normalize(cameraOrientation * vec3(projectionPosition, projectionScale));
+    
+    source cameraSource = source(cameraPosition, cameraDirection, 0.0001, 10000.0);
+}
+
+void mainImage(out vec4 fragmentColor, in vec2 fragmentCoordinates)
+{
+    const int antialiasingFactor = 4;
+
+    vec4 amountContribution = vec4(0.0);
+    vec4 sampleContribution = vec4(0.0);
+
+    for (int horizontalSample = 0; horizontalSample < antialiasingFactor; horizontalSample++)
+    for (int verticalSample = 0; verticalSample < antialiasingFactor; verticalSample++)
+    {
+        vec2 sampleCoordinates = vec2(float(horizontalSample), float(verticalSample)) + 0.5;
+        sampleCoordinates = sampleCoordinates / float(antialiasingFactor) - 0.5 + fragmentCoordinates;
+        
+        configureFragmentContext(sampleContribution, sampleCoordinates);
+        
+        amountContribution = amountContribution + sampleContribution;
+    }
+
+    fragmentColor = amountContribution / float(antialiasingFactor * antialiasingFactor);
+}
