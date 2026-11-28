@@ -1,47 +1,31 @@
 struct source { vec3 position; vec3 direction; float minimum; float maximum; };
 
-struct volume { vec3 position; vec3 rotation; vec3 extension; };
+struct volume { vec3 minimum; vec3 maximum; };
 
 struct impact { float incoming; float outgoing; };
-
-mat3 getEulerOrientation(const in vec3 sampleRotation)
-{
-    vec3 sampleDeviation = sin(radians(sampleRotation));
-    vec3 sampleRetention = cos(radians(sampleRotation));
-    
-    mat3 pitchOrientation = mat3(1.0, 0.0, 0.0, 0.0, sampleRetention.x, -sampleDeviation.x, 0.0, sampleDeviation.x, sampleRetention.x);
-    mat3 yawOrientation = mat3(sampleRetention.y, 0.0, sampleDeviation.y, 0.0, 1.0, 0.0, -sampleDeviation.y, 0.0, sampleRetention.y);
-    mat3 rollOrientation = mat3(sampleRetention.z, -sampleDeviation.z, 0.0, sampleDeviation.z, sampleRetention.z, 0.0, 0.0, 0.0, 1.0);
-    
-    return rollOrientation * yawOrientation * pitchOrientation;
-}
 
 impact getVolumeImpact(const in source sampleSource, const in volume sampleVolume)
 {
     impact sampleImpact = impact(sampleSource.minimum, sampleSource.maximum);
     
-    mat3 relativeOrientation = transpose(getEulerOrientation(sampleVolume.rotation));
-    vec3 relativePosition = relativeOrientation * (sampleSource.position - sampleVolume.position);
-    vec3 relativeDirection = relativeOrientation * sampleSource.direction;
-    
     float incomingIntersection = sampleSource.minimum;
     float outgoingIntersection = sampleSource.maximum;
     
-    if (relativeDirection.x > 0.0)
+    if (sampleSource.direction.x < 0.0)
     {
-        incomingIntersection = (-sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
-        outgoingIntersection = (sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
+        incomingIntersection = (sampleVolume.maximum.x - sampleSource.position.x) / sampleSource.direction.x;
+        outgoingIntersection = (sampleVolume.minimum.x - sampleSource.position.x) / sampleSource.direction.x;
     }
-    else if (relativeDirection.x < 0.0)
+    else if (sampleSource.direction.x > 0.0)
     {
-        incomingIntersection = (sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
-        outgoingIntersection = (-sampleVolume.extension.x - relativePosition.x) / relativeDirection.x;
+        incomingIntersection = (sampleVolume.minimum.x - sampleSource.position.x) / sampleSource.direction.x;
+        outgoingIntersection = (sampleVolume.maximum.x - sampleSource.position.x) / sampleSource.direction.x;
     }
     else
     {
-        if (relativePosition.x < -sampleVolume.extension.x || relativePosition.x > sampleVolume.extension.x)
+        if (sampleSource.position.x < sampleVolume.minimum.x || sampleSource.position.x > sampleVolume.maximum.x)
         {
-            return sampleImpact;
+            return impact(sampleSource.minimum, sampleSource.maximum);
         }
         
         incomingIntersection = sampleSource.minimum;
@@ -53,24 +37,24 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     
     if (sampleImpact.incoming > sampleImpact.outgoing)
     {
-        return sampleImpact;
+        return impact(sampleSource.minimum, sampleSource.maximum);
     }
     
-    if (relativeDirection.y > 0.0)
+    if (sampleSource.direction.y < 0.0)
     {
-        incomingIntersection = (-sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
-        outgoingIntersection = (sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
+        incomingIntersection = (sampleVolume.maximum.y - sampleSource.position.y) / sampleSource.direction.y;
+        outgoingIntersection = (sampleVolume.minimum.y - sampleSource.position.y) / sampleSource.direction.y;
     }
-    else if (relativeDirection.y < 0.0)
+    else if (sampleSource.direction.y > 0.0)
     {
-        incomingIntersection = (sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
-        outgoingIntersection = (-sampleVolume.extension.y - relativePosition.y) / relativeDirection.y;
+        incomingIntersection = (sampleVolume.minimum.y - sampleSource.position.y) / sampleSource.direction.y;
+        outgoingIntersection = (sampleVolume.maximum.y - sampleSource.position.y) / sampleSource.direction.y;
     }
     else
     {
-        if (relativePosition.y < -sampleVolume.extension.y || relativePosition.y > sampleVolume.extension.y)
+        if (sampleSource.position.y < sampleVolume.minimum.y || sampleSource.position.y > sampleVolume.maximum.y)
         {
-            return sampleImpact;
+            return impact(sampleSource.minimum, sampleSource.maximum);
         }
         
         incomingIntersection = sampleSource.minimum;
@@ -82,24 +66,24 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     
     if (sampleImpact.incoming > sampleImpact.outgoing)
     {
-        return sampleImpact;
+        return impact(sampleSource.minimum, sampleSource.maximum);
     }
     
-    if (relativeDirection.z > 0.0)
+    if (sampleSource.direction.z < 0.0)
     {
-        incomingIntersection = (-sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
-        outgoingIntersection = (sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
+        incomingIntersection = (sampleVolume.maximum.z - sampleSource.position.z) / sampleSource.direction.z;
+        outgoingIntersection = (sampleVolume.minimum.z - sampleSource.position.z) / sampleSource.direction.z;
     }
-    else if (relativeDirection.z < 0.0)
+    else if (sampleSource.direction.z > 0.0)
     {
-        incomingIntersection = (sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
-        outgoingIntersection = (-sampleVolume.extension.z - relativePosition.z) / relativeDirection.z;
+        incomingIntersection = (sampleVolume.minimum.z - sampleSource.position.z) / sampleSource.direction.z;
+        outgoingIntersection = (sampleVolume.maximum.z - sampleSource.position.z) / sampleSource.direction.z;
     }
     else
     {
-        if (relativePosition.z < -sampleVolume.extension.z || relativePosition.z > sampleVolume.extension.z)
+        if (sampleSource.position.z < sampleVolume.minimum.z || sampleSource.position.z > sampleVolume.maximum.z)
         {
-            return sampleImpact;
+            return impact(sampleSource.minimum, sampleSource.maximum);
         }
         
         incomingIntersection = sampleSource.minimum;
@@ -108,16 +92,21 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     
     sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
     sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
+    
+    if (sampleImpact.incoming > sampleImpact.outgoing)
+    {
+        return impact(sampleSource.minimum, sampleSource.maximum);
+    }
     
     return sampleImpact;
 }
 
-void configureFragmentContext(out vec4 fragmentColor, in vec2 fragmentCoordinates)
+void configureFragmentContext(out vec4 fragmentColor, const in vec2 fragmentCoordinates)
 {
     fragmentColor = vec4(0.0, 0.0, 0.0, 1.0);
     
     const vec3 referencePosition = vec3(0.0);
-   
+    
     float orbitalLongitude = 45.0 + 45.0 * iTime;
     float orbitalLatitude = 45.0;
     float orbitalAltitude = 500.0;
@@ -127,7 +116,7 @@ void configureFragmentContext(out vec4 fragmentColor, in vec2 fragmentCoordinate
     orbitalDisplacement.y = orbitalCoordinates.z * sin(orbitalCoordinates.y);
     orbitalDisplacement.z = orbitalCoordinates.z * cos(orbitalCoordinates.y) * sin(orbitalCoordinates.x);
     vec3 cameraPosition = referencePosition + orbitalDisplacement;
-   
+    
     const vec3 referenceUpward = vec3(0.0, 1.0, 0.0);
     vec3 cameraForward = normalize(referencePosition - cameraPosition);
     vec3 cameraRightward = normalize(cross(referenceUpward, cameraForward));
