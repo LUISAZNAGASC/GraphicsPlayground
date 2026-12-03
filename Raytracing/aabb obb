@@ -35,7 +35,7 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
     sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
     
-    if (sampleImpact.incoming > sampleImpact.outgoing)
+    if (max(sampleImpact.incoming, sampleSource.minimum) > min(sampleImpact.outgoing, sampleSource.maximum))
     {
         return impact(sampleSource.minimum, sampleSource.maximum);
     }
@@ -64,7 +64,7 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
     sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
     
-    if (sampleImpact.incoming > sampleImpact.outgoing)
+    if (max(sampleImpact.incoming, sampleSource.minimum) > min(sampleImpact.outgoing, sampleSource.maximum))
     {
         return impact(sampleSource.minimum, sampleSource.maximum);
     }
@@ -93,7 +93,7 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
     sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
     
-    if (sampleImpact.incoming > sampleImpact.outgoing)
+    if (max(sampleImpact.incoming, sampleSource.minimum) > min(sampleImpact.outgoing, sampleSource.maximum))
     {
         return impact(sampleSource.minimum, sampleSource.maximum);
     }
