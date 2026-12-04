@@ -7,10 +7,10 @@ struct impact { float incoming; float outgoing; };
 impact getVolumeImpact(const in source sampleSource, const in volume sampleVolume)
 {
     impact sampleImpact = impact(sampleSource.minimum, sampleSource.maximum);
-    
+
     float incomingIntersection = sampleSource.minimum;
     float outgoingIntersection = sampleSource.maximum;
-    
+
     if (sampleSource.direction.x < 0.0)
     {
         incomingIntersection = (sampleVolume.maximum.x - sampleSource.position.x) / sampleSource.direction.x;
@@ -25,21 +25,21 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     {
         if (sampleSource.position.x < sampleVolume.minimum.x || sampleSource.position.x > sampleVolume.maximum.x)
         {
-            return impact(sampleSource.minimum, sampleSource.maximum);
+            return impact(sampleSource.maximum, sampleSource.minimum);
         }
-        
+
         incomingIntersection = sampleSource.minimum;
         outgoingIntersection = sampleSource.maximum;
     }
-    
+
     sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
     sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
-    
+
     if (max(sampleImpact.incoming, sampleSource.minimum) > min(sampleImpact.outgoing, sampleSource.maximum))
     {
-        return impact(sampleSource.minimum, sampleSource.maximum);
+        return impact(sampleSource.maximum, sampleSource.minimum);
     }
-    
+
     if (sampleSource.direction.y < 0.0)
     {
         incomingIntersection = (sampleVolume.maximum.y - sampleSource.position.y) / sampleSource.direction.y;
@@ -54,21 +54,21 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     {
         if (sampleSource.position.y < sampleVolume.minimum.y || sampleSource.position.y > sampleVolume.maximum.y)
         {
-            return impact(sampleSource.minimum, sampleSource.maximum);
+            return impact(sampleSource.maximum, sampleSource.minimum);
         }
-        
+
         incomingIntersection = sampleSource.minimum;
         outgoingIntersection = sampleSource.maximum;
     }
-    
+
     sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
     sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
-    
+
     if (max(sampleImpact.incoming, sampleSource.minimum) > min(sampleImpact.outgoing, sampleSource.maximum))
     {
-        return impact(sampleSource.minimum, sampleSource.maximum);
+        return impact(sampleSource.maximum, sampleSource.minimum);
     }
-    
+
     if (sampleSource.direction.z < 0.0)
     {
         incomingIntersection = (sampleVolume.maximum.z - sampleSource.position.z) / sampleSource.direction.z;
@@ -83,30 +83,30 @@ impact getVolumeImpact(const in source sampleSource, const in volume sampleVolum
     {
         if (sampleSource.position.z < sampleVolume.minimum.z || sampleSource.position.z > sampleVolume.maximum.z)
         {
-            return impact(sampleSource.minimum, sampleSource.maximum);
+            return impact(sampleSource.maximum, sampleSource.minimum);
         }
-        
+
         incomingIntersection = sampleSource.minimum;
         outgoingIntersection = sampleSource.maximum;
     }
-    
+
     sampleImpact.incoming = max(sampleImpact.incoming, incomingIntersection);
     sampleImpact.outgoing = min(sampleImpact.outgoing, outgoingIntersection);
-    
+
     if (max(sampleImpact.incoming, sampleSource.minimum) > min(sampleImpact.outgoing, sampleSource.maximum))
     {
-        return impact(sampleSource.minimum, sampleSource.maximum);
+        return impact(sampleSource.maximum, sampleSource.minimum);
     }
-    
+
     return sampleImpact;
 }
 
 void mainImage(out vec4 fragmentColor, in vec2 fragmentCoordinates)
 {
     fragmentColor = vec4(0.0, 0.0, 0.0, 1.0);
-    
+
     const vec3 referencePosition = vec3(0.0);
-    
+
     float orbitalLongitude = 45.0 + 45.0 * iTime;
     float orbitalLatitude = 45.0;
     float orbitalAltitude = 500.0;
@@ -116,7 +116,7 @@ void mainImage(out vec4 fragmentColor, in vec2 fragmentCoordinates)
     orbitalDisplacement.y = orbitalCoordinates.z * sin(orbitalCoordinates.y);
     orbitalDisplacement.z = orbitalCoordinates.z * cos(orbitalCoordinates.y) * sin(orbitalCoordinates.x);
     vec3 cameraPosition = referencePosition + orbitalDisplacement;
-    
+
     const vec3 referenceUpward = vec3(0.0, 1.0, 0.0);
     vec3 cameraForward = normalize(referencePosition - cameraPosition);
     vec3 cameraRightward = normalize(cross(referenceUpward, cameraForward));
@@ -126,6 +126,6 @@ void mainImage(out vec4 fragmentColor, in vec2 fragmentCoordinates)
     float projectionAngle = 60.0;
     float projectionScale = 1.0 / tan(0.5 * radians(projectionAngle));
     vec3 cameraDirection = normalize(cameraOrientation * vec3(projectionPosition, projectionScale));
-    
+
     source cameraSource = source(cameraPosition, cameraDirection, 0.0001, 10000.0);
 }
